@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENIAD Cloud Docs — Partage de documents de cours</title>
+  <style>
+    :root { --bleu: #0b3d91; --bleu-clair: #eaf0fb; --gris: #5a6478; --bord: #e3e7ef; --rouge: #b3261e; --vert: #137333; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, "Segoe UI", Arial, sans-serif; margin: 0; background: #f4f6fa; color: #1d2433; }
+    header { background: linear-gradient(120deg, #0b3d91, #1565c0); color: #fff; padding: 22px 28px; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 6px 0 0; opacity: .88; font-size: .92rem; }
+    main { max-width: 1080px; margin: 22px auto; padding: 0 16px; display: grid; gap: 18px; }
+    .card { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .stat { background: var(--bleu-clair); border-radius: 10px; padding: 12px 14px; }
+    .stat b { display: block; font-size: 1.4rem; color: var(--bleu); }
+    .stat span { font-size: .82rem; color: var(--gris); }
+    .infra { display: flex; flex-wrap: wrap; gap: 8px; font-size: .85rem; margin-top: 12px; }
+    .pill { background: #f1f3f8; border-radius: 999px; padding: 5px 11px; }
+    .ok { color: var(--vert); font-weight: 600; } .ko { color: var(--rouge); font-weight: 600; }
+    form.up { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    form.up .full { grid-column: 1 / -1; }
+    input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #cfd6e4; border-radius: 7px; font: inherit; font-size: .95rem; }
+    textarea { resize: vertical; min-height: 54px; }
+    .drop { border: 2px dashed #b9c4da; border-radius: 10px; padding: 18px; text-align: center; color: var(--gris); cursor: pointer; background: #fafbfe; }
+    .drop.over { border-color: var(--bleu); background: var(--bleu-clair); }
+    .drop b { color: var(--bleu); }
+    button { padding: 9px 16px; border: 0; border-radius: 7px; background: var(--bleu); color: #fff; cursor: pointer; font: inherit; font-size: .95rem; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .btn-sm { padding: 6px 10px; font-size: .83rem; text-decoration: none; display: inline-block; border-radius: 6px; }
+    .dl { background: var(--bleu); color: #fff; } .del { background: var(--rouge); }
+    .bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .bar input { flex: 1; min-width: 200px; }
+    .bar select { width: 220px; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+    th { color: var(--gris); font-weight: 600; font-size: .85rem; }
+    .tag { background: var(--bleu-clair); color: var(--bleu); border-radius: 6px; padding: 2px 8px; font-size: .8rem; white-space: nowrap; }
+    .muted { color: var(--gris); font-size: .82rem; }
+    .actions { white-space: nowrap; display: flex; gap: 6px; }
+    #msg { min-height: 1.2em; font-size: .9rem; margin-top: 10px; }
+    .empty { text-align: center; color: var(--gris); padding: 26px; }
+    @media (max-width: 760px) { form.up, .stats { grid-template-columns: 1fr 1fr; } .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 ENIAD Cloud Docs</h1>
+    <p>Partage de documents de cours entre étudiants · Microsoft Azure (VM Linux + Blob Storage) · Mini-Projet Cloud Computing &amp; Virtualisation</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="stats">
+        <div class="stat"><b id="s-docs">–</b><span>documents</span></div>
+        <div class="stat"><b id="s-mod">–</b><span>modules</span></div>
+        <div class="stat"><b id="s-size">–</b><span>stockés dans Azure Blob</span></div>
+        <div class="stat"><b id="s-dl">–</b><span>téléchargements</span></div>
+      </div>
+      <div class="infra" id="infra">Vérification de l'infrastructure…</div>
+    </section>
+
+    <section class="card">
+      <h2>Partager un document</h2>
+      <form class="up" id="form">
+        <input name="titre" placeholder="Titre (ex. TP3 VMware ESXi)" required>
+        <input name="module" placeholder="Module (ex. Cloud Computing)" list="modules-list" required>
+        <input name="auteur" placeholder="Votre nom" required>
+        <textarea class="full" name="description" placeholder="Description (facultatif)"></textarea>
+        <label class="drop full" id="drop">
+          <input type="file" name="fichier" id="file" hidden required
+                 accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.png,.jpg,.jpeg">
+          <span id="drop-text"><b>Cliquez</b> ou glissez un fichier ici — PDF, Word, PowerPoint, Excel, ZIP, images (20 Mo max)</span>
+        </label>
+        <div class="full"><button type="submit" id="send">Envoyer vers le cloud</button></div>
+      </form>
+      <datalist id="modules-list"></datalist>
+      <div id="msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>Documents disponibles</h2>
+      <div class="bar">
+        <input id="q" placeholder="Rechercher un titre, un auteur, un fichier…">
+        <select id="mod"><option value="">Tous les modules</option></select>
+      </div>
+      <table>
+        <thead><tr><th>Document</th><th>Module</th><th class="hide-sm">Auteur</th><th class="hide-sm">Taille</th><th class="hide-sm">Ajouté le</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const size = (b) => b < 1024 ? b + ' o' : b < 1048576 ? (b / 1024).toFixed(1) + ' Ko' : (b / 1048576).toFixed(1) + ' Mo';
+    const icon = (f) => ({ pdf: '📕', doc: '📘', docx: '📘', ppt: '📙', pptx: '📙', xls: '📗', xlsx: '📗', zip: '🗜️', png: '🖼️', jpg: '🖼️', jpeg: '🖼️' }[f.split('.').pop().toLowerCase()] || '📄');
+    const msg = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'ko' : 'ok'; };
+
+    async function loadInfra() {
+      try {
+        const h = await (await fetch('/api/health')).json();
+        const st = (v) => `<span class="${v === 'up' ? 'ok' : 'ko'}">${esc(v)}</span>`;
+        $('infra').innerHTML = `
+          <span class="pill">VM : <b>${esc(h.hostname)}</b></span>
+          <span class="pill">OS : ${esc(h.platform)}</span>
+          <span class="pill">MySQL : ${st(h.database)}</span>
+          <span class="pill">Azure Blob : ${st(h.blob_storage)}${h.storage_account ? ' · ' + esc(h.storage_account) + '/' + esc(h.container) : ''}</span>`;
+      } catch (e) { $('infra').innerHTML = '<span class="ko">API injoignable</span>'; }
+    }
+
+    async function loadStats() {
+      const s = await (await fetch('/api/stats')).json();
+      $('s-docs').textContent = s.documents; $('s-mod').textContent = s.modules;
+      $('s-size').textContent = size(Number(s.taille_totale)); $('s-dl').textContent = s.telechargements;
+    }
+
+    async function loadModules() {
+      const mods = await (await fetch('/api/modules')).json();
+      const cur = $('mod').value;
+      $('mod').innerHTML = '<option value="">Tous les modules</option>' + mods.map((m) => `<option value="${esc(m.module)}">${esc(m.module)} (${m.n})</option>`).join('');
+      $('mod').value = mods.some((m) => m.module === cur) ? cur : '';
+      $('modules-list').innerHTML = mods.map((m) => `<option value="${esc(m.module)}">`).join('');
+    }
+
+    async function loadDocs() {
+      const p = new URLSearchParams();
+      if ($('q').value.trim()) p.set('q', $('q').value.trim());
+      if ($('mod').value) p.set('module', $('mod').value);
+      const docs = await (await fetch('/api/documents?' + p)).json();
+      $('rows').innerHTML = docs.length ? docs.map((d) => `
+        <tr>
+          <td>${icon(d.nom_fichier)} <b>${esc(d.titre)}</b><div class="muted">${esc(d.nom_fichier)}${d.description ? ' — ' + esc(d.description) : ''}</div></td>
+          <td><span class="tag">${esc(d.module)}</span></td>
+          <td class="hide-sm">${esc(d.auteur)}</td>
+          <td class="hide-sm">${size(Number(d.taille))}<div class="muted">${d.telechargements} téléch.</div></td>
+          <td class="hide-sm">${new Date(d.cree_le).toLocaleDateString('fr-FR')}</td>
+          <td class="actions">
+            <a class="btn-sm dl" href="/api/documents/${d.id}/download" onclick="setTimeout(refresh, 800)">Télécharger</a>
+            <button class="btn-sm del" data-id="${d.id}" data-t="${esc(d.titre)}">Supprimer</button>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="6" class="empty">Aucun document pour le moment. Partagez le premier !</td></tr>';
+    }
+
+    function refresh() { loadStats(); loadModules(); loadDocs(); }
+
+    // Glisser-deposer
+    const drop = $('drop'), file = $('file');
+    const showFile = () => { if (file.files[0]) $('drop-text').innerHTML = `📎 <b>${esc(file.files[0].name)}</b> (${size(file.files[0].size)})`; };
+    file.addEventListener('change', showFile);
+    ['dragover', 'dragenter'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, () => drop.classList.remove('over')));
+    drop.addEventListener('drop', (ev) => { ev.preventDefault(); file.files = ev.dataTransfer.files; showFile(); });
+
+    $('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!file.files[0]) return msg('Choisissez un fichier.', true);
+      $('send').disabled = true; msg('Envoi vers Azure Blob Storage…');
+      try {
+        const r = await fetch('/api/documents', { method: 'POST', body: new FormData(ev.target) });
+        const j = await r.json();
+        if (!r.ok) return msg(j.error, true);
+        ev.target.reset(); $('drop-text').innerHTML = '<b>Cliquez</b> ou glissez un fichier ici — PDF, Word, PowerPoint, Excel, ZIP, images (20 Mo max)';
+        msg(`« ${j.titre} » a été envoyé dans le cloud.`); refresh();
+      } catch (e) { msg('Erreur réseau : ' + e.message, true); }
+      finally { $('send').disabled = false; }
+    });
+
+    $('rows').addEventListener('click', async (ev) => {
+      const id = ev.target.dataset.id;
+      if (!id) return;
+      if (!confirm(`Supprimer « ${ev.target.dataset.t} » du cloud ?`)) return;
+      const r = await fetch('/api/documents/' + id, { method: 'DELETE' });
+      msg(r.ok ? 'Document supprimé (base + Azure Blob).' : 'Échec de la suppression', !r.ok); refresh();
+    });
+
+    let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(loadDocs, 250); });
+    $('mod').addEventListener('change', loadDocs);
+
+    loadInfra(); refresh(); setInterval(loadInfra, 30000);
+  </script>
+</body>
+</html>

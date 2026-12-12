@@ -1,0 +1,11 @@
+#cloud-config
+# Execute automatiquement au premier demarrage de la VM Azure : installe Docker + Compose
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+runcmd:
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker azureuser
+  - systemctl enable --now docker
