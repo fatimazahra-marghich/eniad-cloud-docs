@@ -1,0 +1,54 @@
+# 3 conteneurs sur la VM Azure : Nginx (port 80 public) -> App Node.js -> MySQL
+# Les fichiers ne sont PAS sur la VM : ils sont envoyes dans Azure Blob Storage.
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    command: ["--innodb-buffer-pool-size=64M", "--performance-schema=OFF"]   # adapte a une petite VM (1 Go)
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+
+  app:
+    build: ./app
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING}
+      BLOB_CONTAINER: ${BLOB_CONTAINER:-documents}
+      MAX_FILE_MB: ${MAX_FILE_MB:-20}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [app]
+    networks: [backend]
+
+volumes:
+  db_data:
+
+networks:
+  backend:

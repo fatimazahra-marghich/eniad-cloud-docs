@@ -1,0 +1,17 @@
+# Execution LOCALE sans compte Azure : l'emulateur officiel Azurite remplace Azure Blob Storage.
+# Utilisation :  docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--skipApiVersionCheck", "--loose"]
+    networks: [backend]
+
+  app:
+    environment:
+      AZURE_STORAGE_CONNECTION_STRING: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+      DOWNLOAD_MODE: proxy
+    depends_on:
+      db:
+        condition: service_healthy
+      azurite:
+        condition: service_started
