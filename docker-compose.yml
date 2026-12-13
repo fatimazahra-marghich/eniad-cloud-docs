@@ -45,13 +45,27 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
     volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
     depends_on: [app]
     networks: [backend]
 
+  # Outil ponctuel (pas démarré par défaut) : obtient et renouvelle le certificat HTTPS Let's Encrypt
+  certbot:
+    image: certbot/certbot
+    profiles: ["outils"]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+
 volumes:
   db_data:
+  letsencrypt:
+  certbot_www:
 
 networks:
   backend:

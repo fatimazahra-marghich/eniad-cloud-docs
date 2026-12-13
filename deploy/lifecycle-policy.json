@@ -1,0 +1,37 @@
+{
+  "rules": [
+    {
+      "enabled": true,
+      "name": "documents-non-consultes-vers-cool",
+      "type": "Lifecycle",
+      "definition": {
+        "filters": {
+          "blobTypes": ["blockBlob"],
+          "prefixMatch": ["documents/"]
+        },
+        "actions": {
+          "baseBlob": {
+            "tierToCool": { "daysAfterLastAccessTimeGreaterThan": 30 },
+            "enableAutoTierToHotFromCool": true
+          }
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "name": "sauvegardes-conservees-30-jours",
+      "type": "Lifecycle",
+      "definition": {
+        "filters": {
+          "blobTypes": ["blockBlob"],
+          "prefixMatch": ["sauvegardes/"]
+        },
+        "actions": {
+          "baseBlob": {
+            "delete": { "daysAfterModificationGreaterThan": 30 }
+          }
+        }
+      }
+    }
+  ]
+}

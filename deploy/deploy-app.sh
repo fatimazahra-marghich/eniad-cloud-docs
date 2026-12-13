@@ -36,5 +36,10 @@ for i in $(seq 1 30); do
   if curl -sf http://localhost/api/health; then echo; break; fi
   sleep 5
 done
+echo ">> Sauvegarde automatique de la base vers Azure Blob, chaque nuit a 02h30"
+echo "30 2 * * * root cd $PWD && bash deploy/backup.sh >> /var/log/cartable-sauvegarde.log 2>&1" | sudo tee /etc/cron.d/cartable-sauvegarde >/dev/null
+sudo chmod 644 /etc/cron.d/cartable-sauvegarde
+
 IP=$(curl -s -H Metadata:true "http://169.254.169.254/metadata/instance/network/interface/0/ipv4/ipAddress/0/publicIpAddress?api-version=2021-02-01&format=text" || true)
 echo "Application en ligne : http://${IP:-<IP-publique>}"
+echo "Etape suivante (HTTPS) : sudo bash deploy/enable-https.sh <nom-DNS-affiche-par-create-vm.sh> <votre-email>"

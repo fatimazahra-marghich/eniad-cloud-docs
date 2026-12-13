@@ -42,27 +42,31 @@ Une application web qui permet de **déposer, rechercher, télécharger et suppr
 - Les **fichiers** sont envoyés dans un **conteneur Azure Blob Storage privé**.
 - Les **métadonnées** (titre, module, auteur, taille, nombre de téléchargements…) sont enregistrées dans **MySQL**.
 - Le **téléchargement** se fait par un **lien SAS** (Shared Access Signature) temporaire : lecture seule, valable 10 minutes. Le conteneur n'est jamais public.
-- L'application tourne dans des **conteneurs Docker** sur une **VM Ubuntu Azure**. **Nginx** est le seul service exposé sur Internet.
+- L'application tourne dans des **conteneurs Docker** sur une **VM Ubuntu Azure**. **Nginx** est le seul service exposé sur Internet, en **HTTPS** (certificat Let's Encrypt sur le nom DNS Azure de la VM).
+- La base MySQL est **sauvegardée chaque nuit** dans un second conteneur Blob, `sauvegardes`.
+- Une **règle de cycle de vie** du compte de stockage passe au niveau *Cool* (moins cher) les fichiers non consultés depuis 30 jours, et supprime les sauvegardes de plus de 30 jours.
 
 ### Architecture
 
 ```
                        Utilisateur (navigateur, PC ou téléphone)
-                                       │  HTTP :80
+                                       │  HTTPS :443  (HTTP :80 redirigé)
                                        ▼
 ┌──────────────────────────── Microsoft Azure (groupe rg-eniad-cloud-docs) ───────────────────────────┐
 │                                                                                                      │
-│   NSG (pare-feu) : ports 22 (SSH) et 80 (HTTP) uniquement                                            │
+│   NSG (pare-feu) : ports 22 (SSH), 80 (HTTP) et 443 (HTTPS) uniquement                               │
 │   ┌───────────────── VM Ubuntu 22.04 – Standard_B1s – IP publique ─────────────────┐                 │
 │   │  Docker Compose — réseau interne "backend"                                     │                 │
 │   │   ┌─────────┐      ┌────────────────────┐      ┌───────────┐                   │                 │
 │   │   │  Nginx  │ ───▶ │  App Node.js 20    │ ───▶ │ MySQL 8.0 │  (métadonnées)     │                 │
-│   │   │  :80    │      │  Express  :3000    │      │  :3306    │  volume db_data    │                 │
+│   │   │ :80/443 │      │  Express  :3000    │      │  :3306    │  volume db_data    │                 │
 │   │   └─────────┘      └─────────┬──────────┘      └───────────┘                   │                 │
 │   └──────────────────────────────┼──────────────────────────────────────────────────┘                 │
 │                                  │ SDK @azure/storage-blob (HTTPS)                                    │
 │                                  ▼                                                                    │
-│            Compte de stockage StorageV2 (LRS) ── conteneur Blob privé "documents" (fichiers)          │
+│     Compte de stockage StorageV2 (LRS) ── conteneur privé "documents"   (fichiers)                    │
+│                                         └─ conteneur privé "sauvegardes" (base MySQL, chaque nuit)     │
+│     Règle de cycle de vie : fichiers non consultés 30 j → Cool ; sauvegardes supprimées après 30 j     │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
         Téléchargement : l'app génère un lien SAS (lecture, 10 min) → le navigateur lit directement le Blob
 ```
@@ -73,13 +77,13 @@ Une application web qui permet de **déposer, rechercher, télécharger et suppr
 |---|---|---|
 | Cloud public | Microsoft Azure (abonnement *Azure for Students*) | Hébergement |
 | Calcul (IaaS) | VM Ubuntu Server 22.04 LTS, Standard_B1s | Exécute les conteneurs |
-| Réseau | VNet, IP publique, NSG | Accès Internet filtré |
-| Stockage cloud | Azure Blob Storage (StorageV2, LRS, TLS 1.2, accès public désactivé) | Stockage des fichiers |
+| Réseau | VNet, IP publique avec nom DNS Azure, NSG | Accès Internet filtré |
+| Stockage cloud | Azure Blob Storage (StorageV2, LRS, TLS 1.2, accès public désactivé, règle de cycle de vie) | Fichiers et sauvegardes de la base |
 | Conteneurs | Docker, Docker Compose | Isolation et déploiement reproductible |
-| Serveur web | Nginx | Reverse proxy, limite de taille d'envoi, en-têtes de sécurité |
+| Serveur web | Nginx, certificat Let's Encrypt (Certbot) | Reverse proxy HTTPS, limite de taille d'envoi, en-têtes de sécurité |
 | Application | Node.js 20, Express, Multer, bcryptjs, SDK `@azure/storage-blob` | API REST, comptes et interface web |
 | Base de données | MySQL 8.0 | Comptes, sessions et métadonnées des documents |
-| Automatisation | Azure CLI, cloud-init | Création de l'infrastructure et installation de Docker |
+| Automatisation | Azure CLI, cloud-init, cron | Création de l'infrastructure, installation de Docker, sauvegardes et renouvellement du certificat |
 
 ### Fonctionnalités
 
@@ -93,6 +97,7 @@ Une application web qui permet de **déposer, rechercher, télécharger et suppr
 - Nombre de documents et volume affichés pour chaque module.
 - Indicateur d'état en bas de page : nom de la VM, état de MySQL et d'Azure Blob (détail complet sur `/api/health`).
 - Interface adaptée au téléphone, polices hébergées par l'application (aucune dépendance à un site externe).
+- **Exploitation** : HTTPS automatique, sauvegarde nocturne de la base dans Azure Blob avec script de restauration, optimisation des coûts du stockage.
 
 ---
 
@@ -103,19 +108,27 @@ Une application web qui permet de **déposer, rechercher, télécharger et suppr
 │   ├── server.js            # API REST Express (upload, liste, SAS, suppression)
 │   ├── public/index.html    # interface web
 │   ├── public/fonts/        # polices Bricolage Grotesque et Figtree (licence OFL)
+│   ├── scripts/sauvegarde.js # envoi / liste / récupération des sauvegardes dans Azure Blob
 │   ├── package.json
 │   └── Dockerfile
 ├── db/init.sql              # tables utilisateurs, sessions et documents
-├── nginx/default.conf       # reverse proxy
+├── nginx/
+│   ├── conf.d/http.conf     # serveur HTTP (remplacé par une redirection une fois le HTTPS activé)
+│   ├── snippets/app.conf    # réglages communs : proxy vers l'application, en-têtes de sécurité
+│   └── modeles/             # modèles HTTPS utilisés par deploy/enable-https.sh
 ├── docker-compose.yml       # déploiement sur Azure (Nginx + App + MySQL)
 ├── docker-compose.local.yml # exécution locale avec l'émulateur Azurite
 ├── .env.example             # modèle des variables (copier en .env)
 └── deploy/
     ├── config.sh            # paramètres (région, noms, taille de VM)
-    ├── create-storage.sh    # 1. groupe de ressources + compte de stockage + conteneur Blob
-    ├── create-vm.sh         # 2. VM Ubuntu + ouverture du port 80
+    ├── create-storage.sh    # 1. groupe de ressources + stockage + conteneurs + règle de cycle de vie
+    ├── lifecycle-policy.json#    règle de cycle de vie du stockage
+    ├── create-vm.sh         # 2. VM Ubuntu avec nom DNS + ouverture des ports 80 et 443
     ├── cloud-init.yaml      #    installe Docker au premier démarrage de la VM
-    ├── deploy-app.sh        # 3. lance l'application sur la VM
+    ├── deploy-app.sh        # 3. lance l'application et programme la sauvegarde nocturne
+    ├── enable-https.sh      # 4. certificat Let's Encrypt et passage en HTTPS
+    ├── backup.sh            #    sauvegarde de la base vers Azure Blob (lancée par cron)
+    ├── restore.sh           #    restauration de la base depuis une sauvegarde
     └── cleanup.sh           # supprime toutes les ressources Azure
 ```
 
@@ -131,7 +144,7 @@ Une application web qui permet de **déposer, rechercher, télécharger et suppr
 
 Portail Azure → icône `>_` → **Bash**, puis :
 ```bash
-git clone https://github.com/<compte>/<depot>.git eniad-cloud-docs
+git clone https://github.com/fatimazahra-marghich/eniad-cloud-docs.git
 cd eniad-cloud-docs
 ```
 
@@ -139,7 +152,7 @@ cd eniad-cloud-docs
 ```bash
 bash deploy/create-storage.sh
 ```
-Le script crée le groupe de ressources, un compte de stockage au nom unique et le conteneur privé `documents`. Il écrit aussi la chaîne de connexion dans `.env`.
+Le script crée le groupe de ressources, un compte de stockage au nom unique, les conteneurs privés `documents` et `sauvegardes`, active le suivi de la date de dernier accès et applique la règle de cycle de vie (`deploy/lifecycle-policy.json`). Il écrit aussi la chaîne de connexion dans `.env`.
 
 > Si Azure refuse la région (`RequestDisallowedByAzure`), utilisez-en une autre :
 > `LOCATION=westeurope bash deploy/create-storage.sh`, puis gardez **la même région** pour l'étape 3.
@@ -148,7 +161,7 @@ Le script crée le groupe de ressources, un compte de stockage au nom unique et 
 ```bash
 bash deploy/create-vm.sh        # ou : LOCATION=westeurope bash deploy/create-vm.sh
 ```
-Notez l'**IP publique** affichée à la fin.
+Notez l'**IP publique** et le **nom DNS** (`cartable-xxxxxx.<région>.cloudapp.azure.com`) affichés à la fin.
 
 **4. Copier le projet sur la VM et s'y connecter**
 ```bash
@@ -164,16 +177,25 @@ nano .env                        # changer DB_PASSWORD et MYSQL_ROOT_PASSWORD, r
                                  # (et ALLOWED_EMAIL_DOMAIN pour n'accepter que les emails de l'école)
 bash deploy/deploy-app.sh
 ```
-Le premier lancement prend 5 à 10 minutes (téléchargement des images, construction).
+Le premier lancement prend 5 à 10 minutes (téléchargement des images, construction). Le script programme aussi la sauvegarde nocturne de la base (02h30).
 
-**6. Ouvrir l'application :** `http://<IP-publique>`, puis **Créer un compte**. Un compte créé avec un email listé dans `ADMIN_EMAILS` reçoit le rôle administrateur.
+**6. Activer le HTTPS (sur la VM)**
+```bash
+sudo bash deploy/enable-https.sh <nom-DNS> <votre-email>
+```
+Le script obtient un certificat gratuit Let's Encrypt, passe Nginx en HTTPS (HTTP redirige vers HTTPS) et programme le renouvellement automatique du certificat.
+
+**7. Ouvrir l'application :** `https://<nom-DNS>`, puis **Créer un compte**. Un compte créé avec un email listé dans `ADMIN_EMAILS` reçoit le rôle administrateur.
 
 **Commandes utiles (sur la VM)**
 ```bash
 sudo docker compose ps                 # état des conteneurs
 sudo docker compose logs -f app        # logs de l'application
 sudo docker compose restart            # redémarrer
-curl http://localhost/api/health       # état VM / MySQL / Azure Blob
+curl -k https://localhost/api/health   # état VM / MySQL / Azure Blob
+sudo bash deploy/backup.sh             # sauvegarde immédiate de la base
+sudo docker compose exec app node scripts/sauvegarde.js lister   # sauvegardes disponibles
+sudo bash deploy/restore.sh            # restaurer la sauvegarde la plus récente
 ```
 
 **Économiser les crédits / tout supprimer (depuis Cloud Shell)**
@@ -207,7 +229,7 @@ Pour arrêter : `docker compose -f docker-compose.yml -f docker-compose.local.ym
 | GET | `/api/me` | Utilisateur connecté (ou `null`) |
 | GET | `/api/modules` | Modules, nombre de documents par module et nombre de « mes documents » |
 | GET | `/api/documents?q=&module=&mine=1` | Liste, recherche et filtres (connexion obligatoire) |
-| POST | `/api/documents` | Envoi (`multipart/form-data` : `fichier`, `titre`, `module`, `auteur`, `description`) |
+| POST | `/api/documents` | Envoi (`multipart/form-data` : `fichier`, `titre`, `module`, `description`) |
 | GET | `/api/documents/:id/download` | Redirection vers un lien SAS temporaire |
 | DELETE | `/api/documents/:id` | Suppression (Blob + base), réservée à l'auteur ou à un administrateur |
 
@@ -218,17 +240,18 @@ Pour arrêter : `docker compose -f docker-compose.yml -f docker-compose.local.ym
 - **Anti force brute** : après 10 échecs de connexion, l'adresse IP est bloquée 15 minutes.
 - **Contrôle d'accès** : toutes les routes de documents exigent une session ; la suppression est vérifiée côté serveur (auteur ou administrateur).
 - **Inscription limitée** possible au domaine email de l'école (`ALLOWED_EMAIL_DOMAIN`).
-- Seul **Nginx (port 80)** est exposé. Node.js (3000) et MySQL (3306) restent sur le réseau interne Docker, et le NSG n'ouvre que les ports 22 et 80.
+- **HTTPS** avec un certificat Let's Encrypt (TLS 1.2 et 1.3), redirection automatique de HTTP vers HTTPS, en-tête **HSTS** ; le cookie de session reçoit alors l'attribut `Secure`.
+- Seul **Nginx (ports 80 et 443)** est exposé. Node.js (3000) et MySQL (3306) restent sur le réseau interne Docker, et le NSG n'ouvre que les ports 22, 80 et 443.
 - Le conteneur Blob est **privé**. Les fichiers ne sont accessibles que par des **liens SAS en lecture seule qui expirent après 10 minutes**.
 - Le compte de stockage impose **HTTPS** et **TLS 1.2 minimum**.
 - Les secrets (mots de passe, chaîne de connexion) sont dans **`.env`**, exclu de Git (`.gitignore`).
 - L'application filtre les **types de fichiers** et limite la **taille** (20 Mo). Nginx bloque aussi au-delà de 25 Mo.
 - Les conteneurs Node.js tournent avec un **utilisateur non root**.
+- **Sauvegarde** quotidienne de la base dans un conteneur Blob privé, conservée 30 jours ; une sauvegarde vide est refusée et supprimée.
 
 ## 9. Améliorations possibles
 
-- HTTPS avec un nom DNS Azure et Let's Encrypt (certbot).
 - Connexion unique avec les comptes Microsoft de l'école (Microsoft Entra ID) et vérification de l'email à l'inscription.
 - Base de données managée (Azure Database for MySQL) à la place du conteneur MySQL.
 - Pipeline CI/CD avec GitHub Actions pour redéployer automatiquement à chaque `git push`.
-- Supervision avec Azure Monitor et règles de cycle de vie du stockage (niveau *Cool* pour les anciens fichiers).
+- Supervision avec Azure Monitor (alertes sur le CPU et la disponibilité de la VM).

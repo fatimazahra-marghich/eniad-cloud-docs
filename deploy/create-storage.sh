@@ -31,8 +31,17 @@ az storage account create \
 
 CONN=$(az storage account show-connection-string -g "$RG" -n "$SA" --query connectionString -o tsv)
 
-echo ">> Conteneur Blob prive \"$BLOB_CONTAINER\""
+echo ">> Conteneurs Blob prives \"$BLOB_CONTAINER\" (fichiers) et \"sauvegardes\" (base MySQL)"
 az storage container create --name "$BLOB_CONTAINER" --connection-string "$CONN" --public-access off -o table
+az storage container create --name sauvegardes --connection-string "$CONN" --public-access off -o table
+
+echo ">> Suivi de la date de dernier acces aux fichiers (utilise par la regle de cycle de vie)"
+az storage account blob-service-properties update --account-name "$SA" --resource-group "$RG" \
+  --enable-last-access-tracking true -o none
+
+echo ">> Regle de cycle de vie : fichiers non consultes depuis 30 jours -> niveau Cool ; sauvegardes supprimees apres 30 jours"
+az storage account management-policy create --account-name "$SA" --resource-group "$RG" \
+  --policy @deploy/lifecycle-policy.json -o none
 
 # Ecriture dans .env (cree depuis .env.example si besoin)
 [ -f .env ] || cp .env.example .env
@@ -42,5 +51,5 @@ mv .env.tmp .env
 chmod 600 .env
 
 echo
-echo "Stockage pret : compte $SA, conteneur $BLOB_CONTAINER"
+echo "Stockage pret : compte $SA, conteneurs $BLOB_CONTAINER et sauvegardes, regle de cycle de vie active"
 echo "La chaine de connexion a ete ecrite dans .env (ne jamais la publier sur GitHub)."

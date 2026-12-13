@@ -1,0 +1,18 @@
+# Serveur HTTPS (port 443) - généré par deploy/enable-https.sh à partir de ce modèle
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name __DOMAINE__;
+
+    ssl_certificate     /etc/letsencrypt/live/__DOMAINE__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__DOMAINE__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    # Le navigateur n'utilisera plus que HTTPS pour ce site pendant 1 an
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    include /etc/nginx/snippets/app.conf;
+}
