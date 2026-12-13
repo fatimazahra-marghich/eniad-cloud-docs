@@ -1,6 +1,8 @@
-# 📚 ENIAD Cloud Docs
+# Cartable — ENIAD Cloud Docs
 
 **Plateforme de partage de documents de cours déployée sur Microsoft Azure (VM Linux + Azure Blob Storage)**
+
+*Cartable* est le nom de l'application vue par les étudiants ; *ENIAD Cloud Docs* est le nom du projet.
 
 Mini-Projet 2 — Module *Cloud Computing & Virtualisation* — ENIAD Berkane, 5ᵉ année Génie Informatique (2026-2027)
 
@@ -75,18 +77,22 @@ Une application web qui permet de **déposer, rechercher, télécharger et suppr
 | Stockage cloud | Azure Blob Storage (StorageV2, LRS, TLS 1.2, accès public désactivé) | Stockage des fichiers |
 | Conteneurs | Docker, Docker Compose | Isolation et déploiement reproductible |
 | Serveur web | Nginx | Reverse proxy, limite de taille d'envoi, en-têtes de sécurité |
-| Application | Node.js 20, Express, Multer, SDK `@azure/storage-blob` | API REST + interface web |
-| Base de données | MySQL 8.0 | Métadonnées des documents |
+| Application | Node.js 20, Express, Multer, bcryptjs, SDK `@azure/storage-blob` | API REST, comptes et interface web |
+| Base de données | MySQL 8.0 | Comptes, sessions et métadonnées des documents |
 | Automatisation | Azure CLI, cloud-init | Création de l'infrastructure et installation de Docker |
 
 ### Fonctionnalités
 
-- Dépôt d'un document (glisser-déposer) : PDF, Word, PowerPoint, Excel, TXT, ZIP, images — 20 Mo maximum.
-- Liste des documents avec recherche (titre, auteur, nom de fichier) et filtre par module.
+- **Comptes** : inscription, connexion et déconnexion. Il faut être connecté pour consulter, déposer ou télécharger.
+- **Droits** : seul l'auteur d'un document peut le supprimer ; un administrateur (emails listés dans `ADMIN_EMAILS`) peut tout supprimer.
+- **Mes documents** : filtre qui affiche uniquement ses propres dépôts.
+- Dépôt d'un document depuis un panneau latéral (glisser-déposer, titre proposé à partir du nom du fichier) : PDF, Word, PowerPoint, Excel, TXT, ZIP, images — 20 Mo maximum.
+- Liste des documents avec recherche (titre, auteur, nom de fichier), filtre par module et tri (récents, plus téléchargés, titre).
 - Téléchargement par lien SAS temporaire, avec compteur de téléchargements.
 - Suppression (fichier dans Blob + ligne dans la base).
-- Statistiques : nombre de documents et de modules, volume stocké, téléchargements.
-- Panneau « état de l'infrastructure » : nom de la VM, OS, état de MySQL et d'Azure Blob.
+- Nombre de documents et volume affichés pour chaque module.
+- Indicateur d'état en bas de page : nom de la VM, état de MySQL et d'Azure Blob (détail complet sur `/api/health`).
+- Interface adaptée au téléphone, polices hébergées par l'application (aucune dépendance à un site externe).
 
 ---
 
@@ -96,9 +102,10 @@ Une application web qui permet de **déposer, rechercher, télécharger et suppr
 ├── app/
 │   ├── server.js            # API REST Express (upload, liste, SAS, suppression)
 │   ├── public/index.html    # interface web
+│   ├── public/fonts/        # polices Bricolage Grotesque et Figtree (licence OFL)
 │   ├── package.json
 │   └── Dockerfile
-├── db/init.sql              # création de la table "documents"
+├── db/init.sql              # tables utilisateurs, sessions et documents
 ├── nginx/default.conf       # reverse proxy
 ├── docker-compose.yml       # déploiement sur Azure (Nginx + App + MySQL)
 ├── docker-compose.local.yml # exécution locale avec l'émulateur Azurite
@@ -153,12 +160,13 @@ ssh azureuser@$IP
 **5. Lancer l'application (sur la VM)**
 ```bash
 cd eniad-cloud-docs
-nano .env                        # changer DB_PASSWORD et MYSQL_ROOT_PASSWORD
+nano .env                        # changer DB_PASSWORD et MYSQL_ROOT_PASSWORD, renseigner ADMIN_EMAILS
+                                 # (et ALLOWED_EMAIL_DOMAIN pour n'accepter que les emails de l'école)
 bash deploy/deploy-app.sh
 ```
 Le premier lancement prend 5 à 10 minutes (téléchargement des images, construction).
 
-**6. Ouvrir l'application :** `http://<IP-publique>`
+**6. Ouvrir l'application :** `http://<IP-publique>`, puis **Créer un compte**. Un compte créé avec un email listé dans `ADMIN_EMAILS` reçoit le rôle administrateur.
 
 **Commandes utiles (sur la VM)**
 ```bash
@@ -193,15 +201,23 @@ Pour arrêter : `docker compose -f docker-compose.yml -f docker-compose.local.ym
 | Méthode | Route | Description |
 |---|---|---|
 | GET | `/api/health` | État de la VM, de MySQL et d'Azure Blob |
-| GET | `/api/stats` | Nombre de documents et de modules, volume, téléchargements |
-| GET | `/api/modules` | Modules et nombre de documents par module |
-| GET | `/api/documents?q=&module=` | Liste, recherche et filtre |
+| POST | `/api/auth/inscription` | Création de compte `{nom, email, mot_de_passe}` |
+| POST | `/api/auth/connexion` | Connexion `{email, mot_de_passe}`, pose le cookie de session |
+| POST | `/api/auth/deconnexion` | Fin de la session |
+| GET | `/api/me` | Utilisateur connecté (ou `null`) |
+| GET | `/api/modules` | Modules, nombre de documents par module et nombre de « mes documents » |
+| GET | `/api/documents?q=&module=&mine=1` | Liste, recherche et filtres (connexion obligatoire) |
 | POST | `/api/documents` | Envoi (`multipart/form-data` : `fichier`, `titre`, `module`, `auteur`, `description`) |
 | GET | `/api/documents/:id/download` | Redirection vers un lien SAS temporaire |
-| DELETE | `/api/documents/:id` | Suppression (Blob + base) |
+| DELETE | `/api/documents/:id` | Suppression (Blob + base), réservée à l'auteur ou à un administrateur |
 
 ## 8. Sécurité
 
+- **Mots de passe** hachés avec **bcrypt** (jamais stockés en clair), 8 caractères minimum.
+- **Sessions** : jeton aléatoire de 256 bits dans un cookie `HttpOnly` et `SameSite=Lax` ; seule son empreinte SHA-256 est stockée en base ; expiration après 7 jours.
+- **Anti force brute** : après 10 échecs de connexion, l'adresse IP est bloquée 15 minutes.
+- **Contrôle d'accès** : toutes les routes de documents exigent une session ; la suppression est vérifiée côté serveur (auteur ou administrateur).
+- **Inscription limitée** possible au domaine email de l'école (`ALLOWED_EMAIL_DOMAIN`).
 - Seul **Nginx (port 80)** est exposé. Node.js (3000) et MySQL (3306) restent sur le réseau interne Docker, et le NSG n'ouvre que les ports 22 et 80.
 - Le conteneur Blob est **privé**. Les fichiers ne sont accessibles que par des **liens SAS en lecture seule qui expirent après 10 minutes**.
 - Le compte de stockage impose **HTTPS** et **TLS 1.2 minimum**.
@@ -212,7 +228,7 @@ Pour arrêter : `docker compose -f docker-compose.yml -f docker-compose.local.ym
 ## 9. Améliorations possibles
 
 - HTTPS avec un nom DNS Azure et Let's Encrypt (certbot).
-- Authentification des étudiants (Microsoft Entra ID / comptes de l'école) et droits de suppression.
+- Connexion unique avec les comptes Microsoft de l'école (Microsoft Entra ID) et vérification de l'email à l'inscription.
 - Base de données managée (Azure Database for MySQL) à la place du conteneur MySQL.
 - Pipeline CI/CD avec GitHub Actions pour redéployer automatiquement à chaque `git push`.
 - Supervision avec Azure Monitor et règles de cycle de vie du stockage (niveau *Cool* pour les anciens fichiers).

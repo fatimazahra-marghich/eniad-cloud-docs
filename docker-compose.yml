@@ -32,6 +32,9 @@ services:
       AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING}
       BLOB_CONTAINER: ${BLOB_CONTAINER:-documents}
       MAX_FILE_MB: ${MAX_FILE_MB:-20}
+      ALLOWED_EMAIL_DOMAIN: ${ALLOWED_EMAIL_DOMAIN:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      SERVER_NAME: ${SERVER_NAME:-}        # nom de la VM affiche dans l'interface
     depends_on:
       db:
         condition: service_healthy

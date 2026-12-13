@@ -16,6 +16,9 @@ if [ ! -f .env ] || ! grep -q '^AZURE_STORAGE_CONNECTION_STRING=DefaultEndpoints
   exit 1
 fi
 
+# Nom de la VM affiche en bas de la page (sinon on verrait l'identifiant du conteneur)
+grep -q '^SERVER_NAME=' .env || echo "SERVER_NAME=$(hostname)" >> .env
+
 # 1 Go de RAM sur la B1s : ajout de 2 Go de swap pour MySQL et la construction de l'image
 if ! swapon --show | grep -q /swapfile; then
   echo ">> Ajout d'un fichier d'echange (swap) de 2 Go"

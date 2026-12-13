@@ -3,185 +3,544 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ENIAD Cloud Docs — Partage de documents de cours</title>
+  <title>Cartable — les documents de cours de l'ENIAD</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='3' y='8' width='24' height='19' rx='4' fill='%232343B0'/%3E%3Cpath d='M10 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2' fill='none' stroke='%2318202E' stroke-width='2.2'/%3E%3Crect x='3' y='14' width='24' height='3' fill='%2318202E'/%3E%3C/svg%3E">
   <style>
-    :root { --bleu: #0b3d91; --bleu-clair: #eaf0fb; --gris: #5a6478; --bord: #e3e7ef; --rouge: #b3261e; --vert: #137333; }
+    @font-face { font-family: "Bricolage Grotesque"; src: url(/fonts/bricolage-grotesque-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+    @font-face { font-family: "Bricolage Grotesque"; src: url(/fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+    @font-face { font-family: "Figtree"; src: url(/fonts/figtree-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Figtree"; src: url(/fonts/figtree-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+    @font-face { font-family: "Figtree"; src: url(/fonts/figtree-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+    :root {
+      --fond: #F3F5F8;
+      --papier: #FFFFFF;
+      --encre: #18202E;
+      --gris: #5E6879;
+      --trait: #DDE2EA;
+      --bleu: #2343B0;
+      --bleu-doux: #E6EBFA;
+      --pdf: #C2362B; --doc: #2B5CD0; --ppt: #CF6420; --xls: #1D7F48; --zip: #6B6478; --img: #8A4FB8;
+      --titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --texte: "Figtree", "Segoe UI", system-ui, sans-serif;
+    }
     * { box-sizing: border-box; }
-    body { font-family: system-ui, "Segoe UI", Arial, sans-serif; margin: 0; background: #f4f6fa; color: #1d2433; }
-    header { background: linear-gradient(120deg, #0b3d91, #1565c0); color: #fff; padding: 22px 28px; }
-    header h1 { margin: 0; font-size: 1.5rem; }
-    header p { margin: 6px 0 0; opacity: .88; font-size: .92rem; }
-    main { max-width: 1080px; margin: 22px auto; padding: 0 16px; display: grid; gap: 18px; }
-    .card { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
-    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
-    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .stat { background: var(--bleu-clair); border-radius: 10px; padding: 12px 14px; }
-    .stat b { display: block; font-size: 1.4rem; color: var(--bleu); }
-    .stat span { font-size: .82rem; color: var(--gris); }
-    .infra { display: flex; flex-wrap: wrap; gap: 8px; font-size: .85rem; margin-top: 12px; }
-    .pill { background: #f1f3f8; border-radius: 999px; padding: 5px 11px; }
-    .ok { color: var(--vert); font-weight: 600; } .ko { color: var(--rouge); font-weight: 600; }
-    form.up { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-    form.up .full { grid-column: 1 / -1; }
-    input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #cfd6e4; border-radius: 7px; font: inherit; font-size: .95rem; }
-    textarea { resize: vertical; min-height: 54px; }
-    .drop { border: 2px dashed #b9c4da; border-radius: 10px; padding: 18px; text-align: center; color: var(--gris); cursor: pointer; background: #fafbfe; }
-    .drop.over { border-color: var(--bleu); background: var(--bleu-clair); }
-    .drop b { color: var(--bleu); }
-    button { padding: 9px 16px; border: 0; border-radius: 7px; background: var(--bleu); color: #fff; cursor: pointer; font: inherit; font-size: .95rem; }
-    button:disabled { opacity: .6; cursor: wait; }
-    .btn-sm { padding: 6px 10px; font-size: .83rem; text-decoration: none; display: inline-block; border-radius: 6px; }
-    .dl { background: var(--bleu); color: #fff; } .del { background: var(--rouge); }
-    .bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    .bar input { flex: 1; min-width: 200px; }
-    .bar select { width: 220px; }
-    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--bord); vertical-align: top; }
-    th { color: var(--gris); font-weight: 600; font-size: .85rem; }
-    .tag { background: var(--bleu-clair); color: var(--bleu); border-radius: 6px; padding: 2px 8px; font-size: .8rem; white-space: nowrap; }
-    .muted { color: var(--gris); font-size: .82rem; }
-    .actions { white-space: nowrap; display: flex; gap: 6px; }
-    #msg { min-height: 1.2em; font-size: .9rem; margin-top: 10px; }
-    .empty { text-align: center; color: var(--gris); padding: 26px; }
-    @media (max-width: 760px) { form.up, .stats { grid-template-columns: 1fr 1fr; } .hide-sm { display: none; } }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; overflow-x: hidden; background: var(--fond); color: var(--encre); font: 16px/1.5 var(--texte); }
+    a { color: inherit; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; border-radius: 4px; }
+    [hidden] { display: none !important; }
+
+    /* ---------- En-tête ---------- */
+    .barre { max-width: 1120px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .logo svg { flex: none; }
+    .logo b { font: 700 1.3rem/1 var(--titre); letter-spacing: -.01em; }
+    .logo span { color: var(--gris); font-size: .9rem; }
+    .barre-droite { display: flex; align-items: center; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-weight: 600; text-decoration: none; }
+    .btn:disabled { opacity: .65; cursor: wait; }
+    .btn-plein { background: var(--bleu); color: #fff; }
+    .btn-plein:hover { background: #1B3693; }
+    .btn-trait { background: var(--papier); border: 1px solid var(--trait); }
+    .btn-trait:hover { border-color: #B9C2D2; }
+
+    /* Menu utilisateur */
+    .compte { position: relative; }
+    .compte > button { display: flex; align-items: center; gap: 8px; background: none; border: 1px solid transparent; border-radius: 999px; padding: 4px 10px 4px 4px; cursor: pointer; }
+    .compte > button:hover, .compte > button[aria-expanded="true"] { border-color: var(--trait); background: var(--papier); }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--encre); color: #fff; display: grid; place-items: center; font: 600 .82rem/1 var(--texte); }
+    .compte .nom { font-weight: 500; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .menu { position: absolute; right: 0; top: calc(100% + 8px); width: 260px; background: var(--papier); border: 1px solid var(--trait); border-radius: 12px; box-shadow: 0 12px 32px rgba(24,32,46,.12); padding: 8px; z-index: 5; }
+    .menu .qui { padding: 8px 10px 12px; border-bottom: 1px solid var(--trait); margin-bottom: 6px; }
+    .menu .qui b { display: block; }
+    .menu .qui span { color: var(--gris); font-size: .88rem; word-break: break-all; }
+    .menu .role { display: inline-block; margin-top: 6px; font-size: .78rem; font-weight: 600; color: var(--bleu); background: var(--bleu-doux); border-radius: 6px; padding: 2px 8px; }
+    .menu button { width: 100%; text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+    .menu button:hover { background: var(--fond); }
+
+    .intro { max-width: 1120px; margin: 0 auto; padding: 28px 24px 8px; }
+    .intro h1 { font: 700 clamp(2rem, 4.6vw, 3.4rem)/1.05 var(--titre); letter-spacing: -.025em; margin: 0 0 22px; max-width: 21ch; }
+    .recherche { position: relative; max-width: 720px; }
+    .recherche svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--gris); }
+    .recherche input { width: 100%; padding: 17px 18px 17px 52px; font-size: 1.08rem; border: 1px solid var(--trait); border-radius: 12px; background: var(--papier); box-shadow: 0 1px 0 rgba(24,32,46,.04); }
+    .recherche input:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 4px var(--bleu-doux); }
+
+    /* ---------- Bibliothèque ---------- */
+    .biblio { max-width: 1120px; margin: 0 auto; padding: 32px 24px 56px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 36px; align-items: start; }
+    .rayons h2 { font: 600 .95rem var(--texte); color: var(--gris); margin: 18px 0 8px 12px; }
+    .rayons h2:first-child { margin-top: 6px; }
+    .rayons ul { list-style: none; margin: 0; padding: 0; }
+    .rayons button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: var(--encre); }
+    .rayons button:hover { background: #E8ECF2; }
+    .rayons button[aria-pressed="true"] { background: var(--encre); color: #fff; }
+    .rayons button[aria-pressed="true"] .n { color: #C4CCDA; }
+    .rayons .n { color: var(--gris); font-variant-numeric: tabular-nums; }
+
+    .liste-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; flex-wrap: wrap; }
+    .liste-tete h2 { font: 700 1.35rem var(--titre); margin: 0; letter-spacing: -.01em; }
+    .liste-tete p { margin: 0; color: var(--gris); font-size: .92rem; }
+    .liste-tete select { border: 1px solid var(--trait); background: var(--papier); border-radius: 8px; padding: 7px 10px; }
+
+    .docs { list-style: none; margin: 0; padding: 0; background: var(--papier); border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; }
+    .doc { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 18px; border-top: 1px solid var(--trait); }
+    .doc:first-child { border-top: 0; }
+    .doc:hover { background: #FAFBFD; }
+    .fiche { width: 40px; height: 48px; position: relative; }
+    .fiche svg { position: absolute; inset: 0; }
+    .fiche i { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font: 700 .62rem/1 var(--texte); font-style: normal; color: #fff; letter-spacing: .02em; }
+    .doc h3 { font: 600 1.02rem/1.3 var(--texte); margin: 0 0 3px; }
+    .doc .meta { color: var(--gris); font-size: .88rem; }
+    .doc .meta b { font-weight: 500; color: var(--encre); }
+    .doc .desc { color: var(--gris); font-size: .88rem; margin-top: 4px; max-width: 62ch; }
+    .doc .actions { display: flex; align-items: center; gap: 6px; }
+    .lien-dl { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; background: var(--bleu-doux); color: var(--bleu); font-weight: 600; font-size: .92rem; text-decoration: none; }
+    .lien-dl:hover { background: #D6DFF7; }
+    .icone { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--gris); cursor: pointer; }
+    .icone.danger:hover { background: #F1E3E2; color: var(--pdf); }
+    .icone:hover { background: var(--fond); }
+    .place { width: 36px; }
+
+    .vide { padding: 48px 24px; text-align: center; }
+    .vide h3 { font: 700 1.25rem var(--titre); margin: 0 0 6px; }
+    .vide p { color: var(--gris); margin: 0 0 18px; }
+
+    /* ---------- Connexion ---------- */
+    .auth { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 420px); gap: 56px; align-items: center; min-height: calc(100vh - 160px); }
+    .auth h1 { font: 700 clamp(2.2rem, 5vw, 3.8rem)/1.02 var(--titre); letter-spacing: -.03em; margin: 0 0 18px; max-width: 14ch; }
+    .auth .accroche { color: var(--gris); font-size: 1.12rem; max-width: 42ch; margin: 0 0 28px; }
+    .pile { display: grid; gap: 10px; max-width: 420px; }
+    .pile div { display: flex; align-items: center; gap: 12px; background: var(--papier); border: 1px solid var(--trait); border-radius: 12px; padding: 10px 14px; }
+    .pile div:nth-child(2) { margin-left: 28px; } .pile div:nth-child(3) { margin-left: 56px; }
+    .pile .fiche { width: 30px; height: 36px; }
+    .pile b { font-weight: 600; display: block; line-height: 1.25; }
+    .pile span { color: var(--gris); font-size: .85rem; }
+    .carte { background: var(--papier); border: 1px solid var(--trait); border-radius: 16px; padding: 28px; box-shadow: 0 1px 0 rgba(24,32,46,.04); }
+    .onglets { display: grid; grid-template-columns: 1fr 1fr; background: var(--fond); border-radius: 10px; padding: 4px; margin-bottom: 22px; }
+    .onglets button { border: 0; background: none; padding: 9px 6px; white-space: nowrap; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--gris); }
+    .onglets button[aria-selected="true"] { background: var(--papier); color: var(--encre); box-shadow: 0 1px 3px rgba(24,32,46,.12); }
+    .carte form { display: grid; gap: 16px; }
+    .carte .btn { width: 100%; padding: 12px; }
+    .note { color: var(--gris); font-size: .85rem; margin: 0; }
+
+    /* ---------- Formulaires ---------- */
+    .champ label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
+    .champ small { color: var(--gris); font-weight: 400; }
+    .champ input, .champ textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--trait); border-radius: 8px; background: #fff; }
+    .champ input:focus, .champ textarea:focus { outline: none; border-color: var(--bleu); box-shadow: 0 0 0 3px var(--bleu-doux); }
+    .champ textarea { min-height: 76px; resize: vertical; }
+    .erreur { color: var(--pdf); font-size: .92rem; margin: 0; }
+    .erreur:empty { display: none; }
+
+    /* ---------- Pied de page ---------- */
+    footer { max-width: 1120px; margin: 0 auto; padding: 20px 24px 32px; border-top: 1px solid var(--trait); color: var(--gris); font-size: .86rem; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .etat { display: inline-flex; align-items: center; gap: 8px; }
+    .point { width: 8px; height: 8px; border-radius: 50%; background: #9AA3B2; flex: none; }
+    .point.ok { background: #1D9A55; } .point.ko { background: var(--pdf); }
+
+    /* ---------- Panneau de dépôt ---------- */
+    .voile { position: fixed; inset: 0; background: rgba(24,32,46,.38); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .panneau { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100%); background: var(--papier); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; display: flex; flex-direction: column; }
+    .ouvert .voile { opacity: 1; pointer-events: auto; }
+    .ouvert .panneau { transform: none; visibility: visible; transition: transform .25s ease; box-shadow: -12px 0 40px rgba(24,32,46,.14); }
+    .panneau header { display: flex; justify-content: space-between; align-items: center; padding: 22px 24px 8px; }
+    .panneau h2 { font: 700 1.5rem var(--titre); margin: 0; letter-spacing: -.01em; }
+    .panneau form { padding: 8px 24px 24px; display: grid; gap: 16px; overflow-y: auto; }
+    .depot { display: block; border: 1.5px dashed #B7C0D0; border-radius: 10px; padding: 22px 16px; text-align: center; cursor: pointer; background: #FAFBFD; }
+    .depot.survol { border-color: var(--bleu); background: var(--bleu-doux); }
+    .depot strong { color: var(--bleu); }
+    .depot p { margin: 4px 0 0; color: var(--gris); font-size: .86rem; }
+    .depot .choisi { color: var(--encre); font-weight: 600; }
+    .pied-form { display: flex; gap: 10px; justify-content: flex-end; }
+
+    .toast { position: fixed; left: 50%; bottom: 24px; width: max-content; max-width: 90vw; transform: translate(-50%, 20px); background: var(--encre); color: #fff; padding: 12px 18px; border-radius: 10px; opacity: 0; transition: .2s; pointer-events: none; font-weight: 500; z-index: 10; }
+    .toast.vu { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 820px) {
+      .biblio { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 20px; }
+      .rayons h2 { display: none; }
+      .rayons { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+      .rayons ul { display: flex; gap: 8px; }
+      .rayons button { white-space: nowrap; border: 1px solid var(--trait); background: var(--papier); gap: 10px; }
+      .doc { grid-template-columns: 40px minmax(0, 1fr); }
+      .doc .actions { grid-column: 2; }
+      .barre .logo span, .barre .long, .compte .nom { display: none; }
+      .auth { grid-template-columns: minmax(0, 1fr); gap: 32px; min-height: 0; padding-top: 8px; }
+      .pile { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <header>
-    <h1>📚 ENIAD Cloud Docs</h1>
-    <p>Partage de documents de cours entre étudiants · Microsoft Azure (VM Linux + Blob Storage) · Mini-Projet Cloud Computing &amp; Virtualisation</p>
-  </header>
-
-  <main>
-    <section class="card">
-      <div class="stats">
-        <div class="stat"><b id="s-docs">–</b><span>documents</span></div>
-        <div class="stat"><b id="s-mod">–</b><span>modules</span></div>
-        <div class="stat"><b id="s-size">–</b><span>stockés dans Azure Blob</span></div>
-        <div class="stat"><b id="s-dl">–</b><span>téléchargements</span></div>
+  <div class="barre">
+    <a class="logo" href="/" aria-label="Cartable, accueil">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="8" width="24" height="19" rx="4" fill="#2343B0"/><path d="M10 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" fill="none" stroke="#18202E" stroke-width="2.2"/><rect x="3" y="14" width="24" height="3" fill="#18202E"/></svg>
+      <b>Cartable</b><span>ENIAD Berkane</span>
+    </a>
+    <div class="barre-droite" id="barre-connecte" hidden>
+      <button class="btn btn-plein" id="ouvrir" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Déposer<span class="long"> un document</span></span>
+      </button>
+      <div class="compte">
+        <button type="button" id="btn-compte" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar" id="avatar"></span><span class="nom" id="nom-court"></span>
+        </button>
+        <div class="menu" id="menu" hidden>
+          <div class="qui"><b id="menu-nom"></b><span id="menu-email"></span><div><span class="role" id="menu-role" hidden>Administrateur</span></div></div>
+          <button type="button" id="voir-mes-docs">Mes documents</button>
+          <button type="button" id="deconnexion">Se déconnecter</button>
+        </div>
       </div>
-      <div class="infra" id="infra">Vérification de l'infrastructure…</div>
-    </section>
+    </div>
+  </div>
 
-    <section class="card">
-      <h2>Partager un document</h2>
-      <form class="up" id="form">
-        <input name="titre" placeholder="Titre (ex. TP3 VMware ESXi)" required>
-        <input name="module" placeholder="Module (ex. Cloud Computing)" list="modules-list" required>
-        <input name="auteur" placeholder="Votre nom" required>
-        <textarea class="full" name="description" placeholder="Description (facultatif)"></textarea>
-        <label class="drop full" id="drop">
-          <input type="file" name="fichier" id="file" hidden required
-                 accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.png,.jpg,.jpeg">
-          <span id="drop-text"><b>Cliquez</b> ou glissez un fichier ici — PDF, Word, PowerPoint, Excel, ZIP, images (20 Mo max)</span>
-        </label>
-        <div class="full"><button type="submit" id="send">Envoyer vers le cloud</button></div>
+  <!-- ======================= Écran de connexion ======================= -->
+  <main class="auth" id="vue-auth" hidden>
+    <section>
+      <h1>Tous les cours de la promo, au même endroit.</h1>
+      <p class="accroche">Retrouvez les supports, énoncés et comptes rendus de chaque module, et partagez les vôtres avec votre promotion.</p>
+      <div class="pile" aria-hidden="true" id="pile"></div>
+    </section>
+    <section class="carte">
+      <div class="onglets" role="tablist">
+        <button type="button" role="tab" id="tab-connexion" aria-selected="true">Se connecter</button>
+        <button type="button" role="tab" id="tab-inscription" aria-selected="false">Créer un compte</button>
+      </div>
+      <form id="form-auth" novalidate>
+        <div class="champ" id="champ-nom" hidden>
+          <label for="a-nom">Nom complet</label>
+          <input id="a-nom" name="nom" autocomplete="name" placeholder="Fatima Zahra Marghich">
+        </div>
+        <div class="champ">
+          <label for="a-email">Email</label>
+          <input id="a-email" name="email" type="email" autocomplete="email" placeholder="prenom.nom@exemple.ma">
+        </div>
+        <div class="champ">
+          <label for="a-mdp">Mot de passe <small id="mdp-aide" hidden>(8 caractères minimum)</small></label>
+          <input id="a-mdp" name="mot_de_passe" type="password" autocomplete="current-password">
+        </div>
+        <p class="erreur" id="erreur-auth" role="alert"></p>
+        <button class="btn btn-plein" type="submit" id="btn-auth">Se connecter</button>
+        <p class="note" id="note-domaine" hidden></p>
       </form>
-      <datalist id="modules-list"></datalist>
-      <div id="msg"></div>
-    </section>
-
-    <section class="card">
-      <h2>Documents disponibles</h2>
-      <div class="bar">
-        <input id="q" placeholder="Rechercher un titre, un auteur, un fichier…">
-        <select id="mod"><option value="">Tous les modules</option></select>
-      </div>
-      <table>
-        <thead><tr><th>Document</th><th>Module</th><th class="hide-sm">Auteur</th><th class="hide-sm">Taille</th><th class="hide-sm">Ajouté le</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
     </section>
   </main>
+
+  <!-- ======================= Application ======================= -->
+  <div id="vue-app" hidden>
+    <section class="intro">
+      <h1>Les cours et TP de la promo, rangés par module.</h1>
+      <div class="recherche">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Chercher un cours, un TP, un auteur…" aria-label="Chercher un document">
+      </div>
+    </section>
+
+    <main class="biblio">
+      <nav class="rayons" aria-label="Filtres">
+        <h2>Bibliothèque</h2>
+        <ul id="filtres-perso"></ul>
+        <h2>Modules</h2>
+        <ul id="modules"></ul>
+      </nav>
+      <section aria-live="polite">
+        <div class="liste-tete">
+          <div>
+            <h2 id="titre-liste">Tous les documents</h2>
+            <p id="resume"></p>
+          </div>
+          <select id="tri" aria-label="Trier les documents">
+            <option value="recent">Les plus récents</option>
+            <option value="populaire">Les plus téléchargés</option>
+            <option value="titre">Titre (A à Z)</option>
+          </select>
+        </div>
+        <ul class="docs" id="docs"></ul>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <span>Mini-projet Cloud Computing et Virtualisation, Marghich et Guitouni, 2026</span>
+    <span class="etat" id="etat"><span class="point"></span>Vérification du service…</span>
+  </footer>
+
+  <!-- ======================= Panneau de dépôt ======================= -->
+  <div id="tiroir">
+    <div class="voile" id="voile"></div>
+    <aside class="panneau" role="dialog" aria-modal="true" aria-labelledby="titre-depot" aria-hidden="true">
+      <header>
+        <h2 id="titre-depot">Déposer un document</h2>
+        <button class="icone" id="fermer" type="button" aria-label="Fermer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <form id="form" novalidate>
+        <div class="champ">
+          <label class="depot" id="zone" for="fichier">
+            <input type="file" id="fichier" name="fichier" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.png,.jpg,.jpeg">
+            <span id="zone-texte"><strong>Choisir un fichier</strong> ou le glisser ici</span>
+            <p>PDF, Word, PowerPoint, Excel, ZIP ou image, 20 Mo au maximum</p>
+          </label>
+        </div>
+        <div class="champ">
+          <label for="titre">Titre</label>
+          <input id="titre" name="titre" placeholder="TP3 : installation de VMware ESXi" autocomplete="off">
+        </div>
+        <div class="champ">
+          <label for="module">Module</label>
+          <input id="module" name="module" list="liste-modules" placeholder="Cloud Computing" autocomplete="off">
+          <datalist id="liste-modules"></datalist>
+        </div>
+        <div class="champ">
+          <label for="description">Description <small>(facultatif)</small></label>
+          <textarea id="description" name="description" placeholder="Corrigé, énoncé, compte rendu…"></textarea>
+        </div>
+        <p class="erreur" id="erreur" role="alert"></p>
+        <div class="pied-form">
+          <button class="btn btn-trait" type="button" id="annuler">Annuler</button>
+          <button class="btn btn-plein" type="submit" id="envoyer">Déposer</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
 
   <script>
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const size = (b) => b < 1024 ? b + ' o' : b < 1048576 ? (b / 1024).toFixed(1) + ' Ko' : (b / 1048576).toFixed(1) + ' Mo';
-    const icon = (f) => ({ pdf: '📕', doc: '📘', docx: '📘', ppt: '📙', pptx: '📙', xls: '📗', xlsx: '📗', zip: '🗜️', png: '🖼️', jpg: '🖼️', jpeg: '🖼️' }[f.split('.').pop().toLowerCase()] || '📄');
-    const msg = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'ko' : 'ok'; };
+    const taille = (o) => o < 1024 ? o + ' o' : o < 1048576 ? Math.round(o / 1024) + ' Ko' : (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+    const date = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    const prenom = (nom) => { const m = nom.trim().split(/\s+/); return m.length > 1 ? m.slice(0, -1).join(' ') : m[0]; };
+    const initiales = (nom) => nom.split(/\s+/).filter(Boolean).slice(0, 2).map((m) => m[0].toUpperCase()).join('');
+    const TYPES = { pdf: ['PDF', '--pdf'], doc: ['DOC', '--doc'], docx: ['DOCX', '--doc'], ppt: ['PPT', '--ppt'], pptx: ['PPTX', '--ppt'], xls: ['XLS', '--xls'], xlsx: ['XLSX', '--xls'], zip: ['ZIP', '--zip'], txt: ['TXT', '--zip'], png: ['PNG', '--img'], jpg: ['JPG', '--img'], jpeg: ['JPG', '--img'] };
+    const fiche = (nom) => {
+      const [label, coul] = TYPES[nom.split('.').pop().toLowerCase()] || ['FICHIER', '--zip'];
+      return `<span class="fiche" aria-hidden="true"><svg viewBox="0 0 40 48" width="100%" height="100%"><path d="M4 2h22l10 10v32a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="var(${coul})"/><path d="M26 2v8a2 2 0 0 0 2 2h8" fill="rgba(255,255,255,.35)"/></svg><i>${label}</i></span>`;
+    };
 
-    async function loadInfra() {
+    let moi = null;          // utilisateur connecté
+    let filtre = { module: '', mine: false };
+    let documents = [];
+
+    function toast(texte) {
+      $('toast').textContent = texte; $('toast').classList.add('vu');
+      clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('vu'), 2600);
+    }
+
+    // Appel API : en cas de session expirée, retour à l'écran de connexion
+    async function api(url, options) {
+      const r = await fetch(url, options);
+      if (r.status === 401 && !url.startsWith('/api/auth')) { afficherAuth(); throw new Error('non connecté'); }
+      return r;
+    }
+
+    async function chargerEtat() {
       try {
         const h = await (await fetch('/api/health')).json();
-        const st = (v) => `<span class="${v === 'up' ? 'ok' : 'ko'}">${esc(v)}</span>`;
-        $('infra').innerHTML = `
-          <span class="pill">VM : <b>${esc(h.hostname)}</b></span>
-          <span class="pill">OS : ${esc(h.platform)}</span>
-          <span class="pill">MySQL : ${st(h.database)}</span>
-          <span class="pill">Azure Blob : ${st(h.blob_storage)}${h.storage_account ? ' · ' + esc(h.storage_account) + '/' + esc(h.container) : ''}</span>`;
-      } catch (e) { $('infra').innerHTML = '<span class="ko">API injoignable</span>'; }
+        const ok = h.database === 'up' && h.blob_storage === 'up';
+        $('etat').innerHTML = `<span class="point ${ok ? 'ok' : 'ko'}"></span>${ok ? 'Service en ligne' : 'Service perturbé'}, serveur ${esc(h.hostname)}, fichiers sur Azure`;
+      } catch (e) { $('etat').innerHTML = '<span class="point ko"></span>Serveur injoignable'; }
     }
 
-    async function loadStats() {
-      const s = await (await fetch('/api/stats')).json();
-      $('s-docs').textContent = s.documents; $('s-mod').textContent = s.modules;
-      $('s-size').textContent = size(Number(s.taille_totale)); $('s-dl').textContent = s.telechargements;
+    // ======================= Connexion / inscription =======================
+    let modeInscription = false;
+    function changerMode(inscription) {
+      modeInscription = inscription;
+      $('tab-connexion').setAttribute('aria-selected', !inscription);
+      $('tab-inscription').setAttribute('aria-selected', inscription);
+      $('champ-nom').hidden = !inscription;
+      $('mdp-aide').hidden = !inscription;
+      $('note-domaine').hidden = !inscription || !$('note-domaine').textContent;
+      $('a-mdp').autocomplete = inscription ? 'new-password' : 'current-password';
+      $('btn-auth').textContent = inscription ? 'Créer mon compte' : 'Se connecter';
+      $('erreur-auth').textContent = '';
+      (inscription ? $('a-nom') : $('a-email')).focus();
     }
+    $('tab-connexion').onclick = () => changerMode(false);
+    $('tab-inscription').onclick = () => changerMode(true);
 
-    async function loadModules() {
-      const mods = await (await fetch('/api/modules')).json();
-      const cur = $('mod').value;
-      $('mod').innerHTML = '<option value="">Tous les modules</option>' + mods.map((m) => `<option value="${esc(m.module)}">${esc(m.module)} (${m.n})</option>`).join('');
-      $('mod').value = mods.some((m) => m.module === cur) ? cur : '';
-      $('modules-list').innerHTML = mods.map((m) => `<option value="${esc(m.module)}">`).join('');
-    }
-
-    async function loadDocs() {
-      const p = new URLSearchParams();
-      if ($('q').value.trim()) p.set('q', $('q').value.trim());
-      if ($('mod').value) p.set('module', $('mod').value);
-      const docs = await (await fetch('/api/documents?' + p)).json();
-      $('rows').innerHTML = docs.length ? docs.map((d) => `
-        <tr>
-          <td>${icon(d.nom_fichier)} <b>${esc(d.titre)}</b><div class="muted">${esc(d.nom_fichier)}${d.description ? ' — ' + esc(d.description) : ''}</div></td>
-          <td><span class="tag">${esc(d.module)}</span></td>
-          <td class="hide-sm">${esc(d.auteur)}</td>
-          <td class="hide-sm">${size(Number(d.taille))}<div class="muted">${d.telechargements} téléch.</div></td>
-          <td class="hide-sm">${new Date(d.cree_le).toLocaleDateString('fr-FR')}</td>
-          <td class="actions">
-            <a class="btn-sm dl" href="/api/documents/${d.id}/download" onclick="setTimeout(refresh, 800)">Télécharger</a>
-            <button class="btn-sm del" data-id="${d.id}" data-t="${esc(d.titre)}">Supprimer</button>
-          </td>
-        </tr>`).join('') : '<tr><td colspan="6" class="empty">Aucun document pour le moment. Partagez le premier !</td></tr>';
-    }
-
-    function refresh() { loadStats(); loadModules(); loadDocs(); }
-
-    // Glisser-deposer
-    const drop = $('drop'), file = $('file');
-    const showFile = () => { if (file.files[0]) $('drop-text').innerHTML = `📎 <b>${esc(file.files[0].name)}</b> (${size(file.files[0].size)})`; };
-    file.addEventListener('change', showFile);
-    ['dragover', 'dragenter'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, () => drop.classList.remove('over')));
-    drop.addEventListener('drop', (ev) => { ev.preventDefault(); file.files = ev.dataTransfer.files; showFile(); });
-
-    $('form').addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      if (!file.files[0]) return msg('Choisissez un fichier.', true);
-      $('send').disabled = true; msg('Envoi vers Azure Blob Storage…');
+    $('form-auth').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const corps = { email: $('a-email').value, mot_de_passe: $('a-mdp').value };
+      if (modeInscription) corps.nom = $('a-nom').value;
+      if (!corps.email.trim() || !corps.mot_de_passe) { $('erreur-auth').textContent = 'Indiquez votre email et votre mot de passe.'; return; }
+      $('btn-auth').disabled = true;
       try {
-        const r = await fetch('/api/documents', { method: 'POST', body: new FormData(ev.target) });
+        const r = await fetch(modeInscription ? '/api/auth/inscription' : '/api/auth/connexion', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps),
+        });
         const j = await r.json();
-        if (!r.ok) return msg(j.error, true);
-        ev.target.reset(); $('drop-text').innerHTML = '<b>Cliquez</b> ou glissez un fichier ici — PDF, Word, PowerPoint, Excel, ZIP, images (20 Mo max)';
-        msg(`« ${j.titre} » a été envoyé dans le cloud.`); refresh();
-      } catch (e) { msg('Erreur réseau : ' + e.message, true); }
-      finally { $('send').disabled = false; }
+        if (!r.ok) { $('erreur-auth').textContent = j.error; return; }
+        $('a-mdp').value = '';
+        afficherApp(j.user);
+        toast(modeInscription ? `Bienvenue, ${prenom(j.user.nom)}` : `Bon retour, ${prenom(j.user.nom)}`);
+      } catch (err) { $('erreur-auth').textContent = 'Le serveur ne répond pas. Réessayez dans un instant.'; }
+      finally { $('btn-auth').disabled = false; }
     });
 
-    $('rows').addEventListener('click', async (ev) => {
-      const id = ev.target.dataset.id;
-      if (!id) return;
-      if (!confirm(`Supprimer « ${ev.target.dataset.t} » du cloud ?`)) return;
-      const r = await fetch('/api/documents/' + id, { method: 'DELETE' });
-      msg(r.ok ? 'Document supprimé (base + Azure Blob).' : 'Échec de la suppression', !r.ok); refresh();
+    function afficherAuth() {
+      moi = null; fermer(false);
+      $('vue-app').hidden = true; $('barre-connecte').hidden = true; $('vue-auth').hidden = false;
+      $('pile').innerHTML = [['cours.pdf', 'Introduction à la virtualisation', 'Cloud Computing'], ['tp.docx', 'TP2 : Proxmox VE', 'Cloud Computing'], ['slides.pptx', 'HDFS et MapReduce', 'Big Data']]
+        .map(([f, t, m]) => `<div>${fiche(f)}<p style="margin:0"><b>${t}</b><span>${m}</span></p></div>`).join('');
+    }
+
+    function afficherApp(user) {
+      moi = user;
+      $('vue-auth').hidden = true; $('vue-app').hidden = false; $('barre-connecte').hidden = false;
+      $('avatar').textContent = initiales(user.nom);
+      $('nom-court').textContent = prenom(user.nom);
+      $('menu-nom').textContent = user.nom; $('menu-email').textContent = user.email;
+      $('menu-role').hidden = user.role !== 'admin';
+      filtre = { module: '', mine: false };
+      tout();
+    }
+
+    // Menu utilisateur
+    const fermerMenu = () => { $('menu').hidden = true; $('btn-compte').setAttribute('aria-expanded', 'false'); };
+    $('btn-compte').onclick = (e) => { e.stopPropagation(); const o = $('menu').hidden; $('menu').hidden = !o; $('btn-compte').setAttribute('aria-expanded', o); };
+    document.addEventListener('click', (e) => { if (!e.target.closest('.compte')) fermerMenu(); });
+    $('voir-mes-docs').onclick = () => { fermerMenu(); filtre = { module: '', mine: true }; tout(); };
+    $('deconnexion').onclick = async () => {
+      fermerMenu(); await fetch('/api/auth/deconnexion', { method: 'POST' });
+      afficherAuth(); changerMode(false); toast('Vous êtes déconnecté');
+    };
+
+    // ======================= Bibliothèque =======================
+    async function chargerModules() {
+      const { modules, mes_documents } = await (await api('/api/modules')).json();
+      const total = modules.reduce((s, m) => s + m.n, 0);
+      if (filtre.module && !modules.some((m) => m.module === filtre.module)) filtre.module = '';
+      const actif = (mine, mod) => filtre.mine === mine && filtre.module === mod;
+      const item = (attrs, nom, n, on) => `<li><button type="button" ${attrs} aria-pressed="${on}"><span>${esc(nom)}</span><span class="n">${n}</span></button></li>`;
+      $('filtres-perso').innerHTML = item('data-module=""', 'Tous les documents', total, actif(false, '')) + item('data-mine="1"', 'Mes documents', mes_documents, actif(true, ''));
+      $('modules').innerHTML = modules.map((m) => item(`data-module="${esc(m.module)}"`, m.module, m.n, actif(false, m.module))).join('');
+      $('liste-modules').innerHTML = modules.map((m) => `<option value="${esc(m.module)}">`).join('');
+    }
+
+    async function chargerDocs() {
+      const p = new URLSearchParams();
+      const q = $('q').value.trim();
+      if (q) p.set('q', q);
+      if (filtre.module) p.set('module', filtre.module);
+      if (filtre.mine) p.set('mine', '1');
+      documents = await (await api('/api/documents?' + p)).json();
+      afficher(q);
+    }
+
+    function afficher(q) {
+      const tri = $('tri').value;
+      const docs = [...documents].sort((a, b) =>
+        tri === 'titre' ? a.titre.localeCompare(b.titre, 'fr') :
+        tri === 'populaire' ? b.telechargements - a.telechargements :
+        new Date(b.cree_le) - new Date(a.cree_le));
+
+      $('titre-liste').textContent = filtre.mine ? 'Mes documents' : (filtre.module || 'Tous les documents');
+      const volume = docs.reduce((s, d) => s + Number(d.taille), 0);
+      $('resume').textContent = docs.length ? `${docs.length} document${docs.length > 1 ? 's' : ''}, ${taille(volume)}` : '';
+
+      if (!docs.length) {
+        $('docs').innerHTML = q
+          ? `<li class="vide"><h3>Rien ne correspond à « ${esc(q)} »</h3><p>Vérifiez l'orthographe ou cherchez dans tous les modules.</p></li>`
+          : filtre.mine
+            ? `<li class="vide"><h3>Vous n'avez encore rien déposé</h3><p>Vos documents apparaîtront ici, avec le nombre de téléchargements.</p><button class="btn btn-plein" type="button" data-action="deposer">Déposer un document</button></li>`
+            : `<li class="vide"><h3>Aucun document ici pour l'instant</h3><p>Déposez le premier cours ou TP pour le partager avec la promo.</p><button class="btn btn-plein" type="button" data-action="deposer">Déposer un document</button></li>`;
+        return;
+      }
+      $('docs').innerHTML = docs.map((d) => {
+        const auteur = d.utilisateur_id === moi.id ? 'vous' : esc(d.auteur);
+        return `
+        <li class="doc">
+          ${fiche(d.nom_fichier)}
+          <div>
+            <h3>${esc(d.titre)}</h3>
+            <div class="meta"><b>${esc(d.module)}</b>, déposé par ${auteur} le ${date(d.cree_le)}. ${taille(Number(d.taille))}${d.telechargements ? `, téléchargé ${d.telechargements} fois` : ''}.</div>
+            ${d.description ? `<div class="desc">${esc(d.description)}</div>` : ''}
+          </div>
+          <div class="actions">
+            <a class="lien-dl" href="/api/documents/${d.id}/download">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+              Télécharger
+            </a>
+            ${d.peut_supprimer ? `<button class="icone danger" type="button" data-supprimer="${d.id}" data-titre="${esc(d.titre)}" aria-label="Supprimer ${esc(d.titre)}" title="Supprimer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+            </button>` : '<span class="place"></span>'}
+          </div>
+        </li>`;
+      }).join('');
+    }
+
+    function tout() { chargerModules().catch(() => {}); chargerDocs().catch(() => {}); }
+
+    // ======================= Panneau de dépôt =======================
+    const tiroir = $('tiroir'), panneau = tiroir.querySelector('.panneau');
+    function ouvrir() { tiroir.classList.add('ouvert'); panneau.setAttribute('aria-hidden', 'false'); $('erreur').textContent = ''; setTimeout(() => $('titre').focus(), 120); }
+    function fermer(rendreFocus = true) { tiroir.classList.remove('ouvert'); panneau.setAttribute('aria-hidden', 'true'); if (rendreFocus && moi) $('ouvrir').focus(); }
+    $('ouvrir').onclick = ouvrir; $('fermer').onclick = () => fermer(); $('annuler').onclick = () => fermer(); $('voile').onclick = () => fermer();
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { fermerMenu(); if (tiroir.classList.contains('ouvert')) fermer(); } });
+
+    const zone = $('zone'), fichier = $('fichier');
+    const montrerFichier = () => {
+      const f = fichier.files[0];
+      $('zone-texte').innerHTML = f ? `<span class="choisi">${esc(f.name)}</span> (${taille(f.size)})` : '<strong>Choisir un fichier</strong> ou le glisser ici';
+      if (f && !$('titre').value) { const t = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); $('titre').value = t.charAt(0).toUpperCase() + t.slice(1); }
+    };
+    fichier.addEventListener('change', montrerFichier);
+    ['dragenter', 'dragover'].forEach((t) => zone.addEventListener(t, (e) => { e.preventDefault(); zone.classList.add('survol'); }));
+    ['dragleave', 'drop'].forEach((t) => zone.addEventListener(t, () => zone.classList.remove('survol')));
+    zone.addEventListener('drop', (e) => { e.preventDefault(); fichier.files = e.dataTransfer.files; montrerFichier(); });
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const manque = !fichier.files[0] ? 'Choisissez le fichier à déposer.'
+        : !$('titre').value.trim() ? 'Donnez un titre au document.'
+        : !$('module').value.trim() ? 'Indiquez le module du document.' : '';
+      if (manque) { $('erreur').textContent = manque; return; }
+      $('envoyer').disabled = true; $('envoyer').textContent = 'Dépôt en cours…'; $('erreur').textContent = '';
+      try {
+        const r = await api('/api/documents', { method: 'POST', body: new FormData(e.target) });
+        const j = await r.json();
+        if (!r.ok) { $('erreur').textContent = j.error; return; }
+        e.target.reset(); montrerFichier();
+        fermer(); toast(`« ${j.titre} » est déposé`); tout();
+      } catch (err) { if (moi) $('erreur').textContent = 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.'; }
+      finally { $('envoyer').disabled = false; $('envoyer').textContent = 'Déposer'; }
     });
 
-    let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(loadDocs, 250); });
-    $('mod').addEventListener('change', loadDocs);
+    // ======================= Filtres et actions =======================
+    $('vue-app').querySelector('.rayons').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      filtre = { module: b.dataset.module || '', mine: b.dataset.mine === '1' };
+      tout();
+    });
+    $('docs').addEventListener('click', async (e) => {
+      if (e.target.closest('[data-action="deposer"]')) return ouvrir();
+      if (e.target.closest('.lien-dl')) return setTimeout(chargerDocs, 1200);
+      const b = e.target.closest('[data-supprimer]'); if (!b) return;
+      if (!confirm(`Supprimer « ${b.dataset.titre} » ? Le fichier sera effacé pour tout le monde.`)) return;
+      const r = await api('/api/documents/' + b.dataset.supprimer, { method: 'DELETE' });
+      if (r.ok) toast('Document supprimé'); else toast((await r.json()).error);
+      tout();
+    });
+    let attente; $('q').addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(() => chargerDocs().catch(() => {}), 220); });
+    $('tri').addEventListener('change', () => afficher($('q').value.trim()));
 
-    loadInfra(); refresh(); setInterval(loadInfra, 30000);
+    // ======================= Démarrage =======================
+    (async () => {
+      chargerEtat(); setInterval(chargerEtat, 60000);
+      try {
+        const cfg = await (await fetch('/api/config')).json();
+        if (cfg.domaine_email) {
+          $('note-domaine').textContent = `L'inscription est réservée aux adresses @${cfg.domaine_email}.`;
+          $('a-email').placeholder = `prenom.nom@${cfg.domaine_email}`;
+        }
+        const { user } = await (await fetch('/api/me')).json();
+        user ? afficherApp(user) : afficherAuth();
+      } catch (e) { afficherAuth(); }
+    })();
   </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
-  "name": "eniad-cloud-docs",
+  "name": "cartable",
   "version": "1.0.0",
   "description": "Plateforme de partage de documents de cours deployee sur Microsoft Azure (VM + Blob Storage)",
   "main": "server.js",
@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@azure/storage-blob": "^12.26.0",
+    "bcryptjs": "^3.0.2",
     "express": "^4.21.2",
     "multer": "^2.0.2",
     "mysql2": "^3.11.5"
